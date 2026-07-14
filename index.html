@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>에듀플래너 - 공부 시간 관리 대시보드</title>
+    <!-- Tailwind CSS for premium UI styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for beautiful charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Pretendard', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+    <!-- Navigation Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-indigo-600 text-white rounded-xl">
+                    <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">에듀플래너 (EduPlanner)</span>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="text-xs text-slate-500 flex items-center bg-slate-100 px-3 py-1.5 rounded-full font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-pulse"></span>
+                    데이터 로컬 자동 저장 활성화
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Top Stats Banner -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-indigo-100 text-indigo-600 rounded-xl">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">오늘 총 공부 시간</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-today-total">0시간 0분</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-purple-100 text-purple-600 rounded-xl">
+                    <i data-lucide="award" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">이번 주 누적 시간</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-weekly-total">0시간 0분</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-emerald-100 text-emerald-600 rounded-xl">
+                    <i data-lucide="home" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">오늘 귀가 시간</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-return-time">미입력</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div class="p-3 bg-amber-100 text-amber-600 rounded-xl">
+                    <i data-lucide="trending-up" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <p class="text-xs text-slate-500 font-medium">가장 집중한 과목</p>
+                    <p class="text-2xl font-bold text-slate-800" id="stat-top-subject">-</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Side: Time Logger Form (5 Columns) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                        <h2 class="text-lg font-bold flex items-center text-slate-800">
+                            <i data-lucide="edit-3" class="w-5 h-5 mr-2 text-indigo-600"></i>
+                            공부 기록 입력하기
+                        </h2>
+                        <span id="date-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600">오늘</span>
+                    </div>
+
+                    <form id="study-form" class="space-y-6">
+                        <!-- Date Picker -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">날짜 선택</label>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="relative">
+                                    <input type="date" id="study-date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium transition duration-150">
+                                </div>
+                                <div class="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3 flex items-center justify-center">
+                                    <span class="text-indigo-800 font-bold" id="day-of-week">요일 구하는 중...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Subjects Input Field Wrapper -->
+                        <div class="space-y-4">
+                            <label class="block text-sm font-semibold text-slate-700">과목별 공부 시간 (분 단위)</label>
+                            
+                            <!-- Korean -->
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 hover:border-slate-300 transition duration-150">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center text-sm font-bold text-slate-700">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 mr-2"></span>국어
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="korean-hour-view">0분 (0.0시간)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" min="0" max="1440" id="time-korean" placeholder="분 단위" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="addMinutes('korean', 10)" class="px-2 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold whitespace-nowrap transition">+10분</button>
+                                    <button type="button" onclick="addMinutes('korean', 30)" class="px-2 py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg text-xs font-semibold whitespace-nowrap transition">+30분</button>
+                                </div>
+                            </div>
+
+                            <!-- Math -->
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 hover:border-slate-300 transition duration-150">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center text-sm font-bold text-slate-700">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 mr-2"></span>수학
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="math-hour-view">0분 (0.0시간)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" min="0" max="1440" id="time-math" placeholder="분 단위" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="addMinutes('math', 10)" class="px-2 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold whitespace-nowrap transition">+10분</button>
+                                    <button type="button" onclick="addMinutes('math', 30)" class="px-2 py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg text-xs font-semibold whitespace-nowrap transition">+30분</button>
+                                </div>
+                            </div>
+
+                            <!-- Science -->
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 hover:border-slate-300 transition duration-150">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center text-sm font-bold text-slate-700">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mr-2"></span>과학
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="science-hour-view">0분 (0.0시간)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" min="0" max="1440" id="time-science" placeholder="분 단위" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="addMinutes('science', 10)" class="px-2 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold whitespace-nowrap transition">+10분</button>
+                                    <button type="button" onclick="addMinutes('science', 30)" class="px-2 py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg text-xs font-semibold whitespace-nowrap transition">+30분</button>
+                                </div>
+                            </div>
+
+                            <!-- English -->
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 hover:border-slate-300 transition duration-150">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center text-sm font-bold text-slate-700">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-2"></span>영어
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="english-hour-view">0분 (0.0시간)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" min="0" max="1440" id="time-english" placeholder="분 단위" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="addMinutes('english', 10)" class="px-2 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold whitespace-nowrap transition">+10분</button>
+                                    <button type="button" onclick="addMinutes('english', 30)" class="px-2 py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg text-xs font-semibold whitespace-nowrap transition">+30분</button>
+                                </div>
+                            </div>
+
+                            <!-- Reading -->
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60 hover:border-slate-300 transition duration-150">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="flex items-center text-sm font-bold text-slate-700">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 mr-2"></span>독서
+                                    </span>
+                                    <span class="text-xs text-slate-500" id="reading-hour-view">0분 (0.0시간)</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <input type="number" min="0" max="1440" id="time-reading" placeholder="분 단위" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <button type="button" onclick="addMinutes('reading', 10)" class="px-2 py-1.5 bg-slate-200 hover:bg-slate-300 rounded-lg text-xs font-semibold whitespace-nowrap transition">+10분</button>
+                                    <button type="button" onclick="addMinutes('reading', 30)" class="px-2 py-1.5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 rounded-lg text-xs font-semibold whitespace-nowrap transition">+30분</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Return Home Time Input -->
+                        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/60">
+                            <label class="block text-sm font-bold text-slate-700 mb-2 flex items-center">
+                                <i data-lucide="door-closed" class="w-4 h-4 mr-1.5 text-indigo-600"></i>
+                                오늘의 귀가 시간
+                            </label>
+                            <input type="time" id="return-time" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- Save Button -->
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-indigo-100 transition duration-200 flex items-center justify-center space-x-2">
+                            <i data-lucide="save" class="w-5 h-5"></i>
+                            <span>기록 저장하기</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Side: Analytics & Charts (7 Columns) -->
+            <div class="lg:col-span-7 space-y-8">
+                
+                <!-- Chart 1: Bar Chart (Weekly) -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-bold flex items-center text-slate-800">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 mr-2 text-indigo-600"></i>
+                            최근 7일 과목별 누적 공부 시간 (막대)
+                        </h2>
+                        <span class="text-xs text-slate-400 font-medium">단위: 시간</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="weeklyBarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Line Chart (Continuous Trend) -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-bold flex items-center text-slate-800">
+                            <i data-lucide="trending-up" class="w-5 h-5 mr-2 text-purple-600"></i>
+                            일자별 총 누적 공부 시간 추이 (꺾은선)
+                        </h2>
+                        <span class="text-xs text-slate-400 font-medium">단위: 시간</span>
+                    </div>
+                    <div class="relative h-80">
+                        <canvas id="cumulativeLineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- History / Log Table -->
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <h2 class="text-lg font-bold flex items-center text-slate-800 mb-6 pb-4 border-b border-slate-100">
+                        <i data-lucide="calendar" class="w-5 h-5 mr-2 text-indigo-600"></i>
+                        기록 내역 조회 및 삭제
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-400 text-xs font-bold uppercase tracking-wider">
+                                    <th class="py-3 px-4">날짜</th>
+                                    <th class="py-3 px-4">요일</th>
+                                    <th class="py-3 px-4">총 시간</th>
+                                    <th class="py-3 px-4">과목 상세 (분)</th>
+                                    <th class="py-3 px-4">귀가 시간</th>
+                                    <th class="py-3 px-4 text-center">동작</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body" class="text-sm divide-y divide-slate-100">
+                                <!-- Dynamically filled -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="no-data-msg" class="text-center py-8 text-slate-400 font-medium hidden">
+                        저장된 공부 기록이 없습니다. 새로운 기록을 등록해 보세요!
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Notification Alert Overlay -->
+    <div id="notification-toast" class="fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-3 z-50 pointer-events-none">
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-message" class="text-sm font-semibold">저장 완료!</span>
+    </div>
+
+    <script>
+        // App State Management using LocalStorage
+        let appData = {};
+
+        // Subject labels dictionary
+        const subjects = {
+            korean: { name: '국어', color: '#f43f5e' },
+            math: { name: '수학', color: '#3b82f6' },
+            science: { name: '과학', color: '#f59e0b' },
+            english: { name: '영어', color: '#10b981' },
+            reading: { name: '독서', color: '#6366f1' }
+        };
+
+        // Charts handles
+        let barChartInstance = null;
+        let lineChartInstance = null;
+
+        // Initialize application on page load
+        window.onload = function () {
+            lucide.createIcons();
+            
+            // Set default date input to Today
+            const todayStr = getTodayString();
+            document.getElementById('study-date').value = todayStr;
+            updateDayOfWeek(todayStr);
+
+            // Load saved data or populate standard mock data for demonstration
+            loadData();
+            
+            // Render UI
+            loadDayRecord(todayStr);
+            renderDashboard();
+
+            // Event Listeners
+            document.getElementById('study-date').addEventListener('change', function(e) {
+                const dateStr = e.target.value;
+                updateDayOfWeek(dateStr);
+                loadDayRecord(dateStr);
+            });
+
+            // Handle Form Submit
+            document.getElementById('study-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveDayRecord();
+            });
+
+            // Live hour visualizer listeners
+            Object.keys(subjects).forEach(sub => {
+                const inputEl = document.getElementById(`time-${sub}`);
+                inputEl.addEventListener('input', function() {
+                    const mins = parseInt(this.value) || 0;
+                    document.getElementById(`${sub}-hour-view`).textContent = `${mins}분 (${(mins / 60).toFixed(1)}시간)`;
+                });
+            });
+        };
+
+        // Get YYYY-MM-DD formatted date string
+        function getTodayString() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Get day of week string from date string
+        function getKoreanDayOfWeek(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            const days = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+            return days[date.getDay()];
+        }
+
+        // Update UI Day of week badge
+        function updateDayOfWeek(dateStr) {
+            const dayStr = getKoreanDayOfWeek(dateStr);
+            const badgeEl = document.getElementById('day-of-week');
+            badgeEl.textContent = dayStr;
+
+            // Highlight color dynamically for weekend vs weekday
+            if (dayStr === '토요일' || dayStr === '일요일') {
+                badgeEl.className = "text-rose-600 font-bold text-center";
+            } else {
+                badgeEl.className = "text-indigo-800 font-bold text-center";
+            }
+
+            // Adjust badge label for input card header
+            const today = getTodayString();
+            const dateBadge = document.getElementById('date-badge');
+            if (dateStr === today) {
+                dateBadge.textContent = "오늘";
+                dateBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-600";
+            } else {
+                dateBadge.textContent = "선택 일자";
+                dateBadge.className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600";
+            }
+        }
+
+        // Add pre-defined minutes to target subject
+        function addMinutes(subjectId, amount) {
+            const input = document.getElementById(`time-${subjectId}`);
+            let currentVal = parseInt(input.value) || 0;
+            currentVal = Math.min(1440, Math.max(0, currentVal + amount));
+            input.value = currentVal;
+            
+            // Trigger hour helper view
+            document.getElementById(`${subjectId}-hour-view`).textContent = `${currentVal}분 (${(currentVal / 60).toFixed(1)}시간)`;
+        }
+
+        // LocalStorage loading
+        function loadData() {
+            const stored = localStorage.getItem('study_tracker_data');
+            if (stored) {
+                appData = JSON.parse(stored);
+            } else {
+                // Pre-populate some structured seed data for an instantly beautiful experience on first load!
+                const tempToday = new Date();
+                for (let i = 6; i >= 0; i--) {
+                    const tempDate = new Date();
+                    tempDate.setDate(tempToday.getDate() - i);
+                    const dateStr = tempDate.toISOString().split('T')[0];
+                    
+                    appData[dateStr] = {
+                        date: dateStr,
+                        day: getKoreanDayOfWeek(dateStr).replace('요일', ''),
+                        subjects: {
+                            korean: Math.floor(Math.random() * 40) + 20,
+                            math: Math.floor(Math.random() * 80) + 40,
+                            science: Math.floor(Math.random() * 60) + 15,
+                            english: Math.floor(Math.random() * 50) + 30,
+                            reading: Math.floor(Math.random() * 30) + 10
+                        },
+                        returnTime: `2${Math.floor(Math.random() * 3)}:${Math.floor(Math.random() * 6)}0`
+                    };
+                }
+                saveToLocalStorage();
+            }
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('study_tracker_data', JSON.stringify(appData));
+        }
+
+        // Load specific day study times to Form input fields
+        function loadDayRecord(dateStr) {
+            const record = appData[dateStr];
+            if (record) {
+                document.getElementById('time-korean').value = record.subjects.korean || 0;
+                document.getElementById('time-math').value = record.subjects.math || 0;
+                document.getElementById('time-science').value = record.subjects.science || 0;
+                document.getElementById('time-english').value = record.subjects.english || 0;
+                document.getElementById('time-reading').value = record.subjects.reading || 0;
+                document.getElementById('return-time').value = record.returnTime || "";
+            } else {
+                // Clear input fields if no record exists
+                document.getElementById('time-korean').value = "";
+                document.getElementById('time-math').value = "";
+                document.getElementById('time-science').value = "";
+                document.getElementById('time-english').value = "";
+                document.getElementById('time-reading').value = "";
+                document.getElementById('return-time').value = "";
+            }
+
+            // Sync helper hour views
+            Object.keys(subjects).forEach(sub => {
+                const val = parseInt(document.getElementById(`time-${sub}`).value) || 0;
+                document.getElementById(`${sub}-hour-view`).textContent = `${val}분 (${(val / 60).toFixed(1)}시간)`;
+            });
+        }
+
+        // Save Form inputs into the application state
+        function saveDayRecord() {
+            const dateStr = document.getElementById('study-date').value;
+            if (!dateStr) return;
+
+            const record = {
+                date: dateStr,
+                day: getKoreanDayOfWeek(dateStr).replace('요일', ''),
+                subjects: {
+                    korean: parseInt(document.getElementById('time-korean').value) || 0,
+                    math: parseInt(document.getElementById('time-math').value) || 0,
+                    science: parseInt(document.getElementById('time-science').value) || 0,
+                    english: parseInt(document.getElementById('time-english').value) || 0,
+                    reading: parseInt(document.getElementById('time-reading').value) || 0
+                },
+                returnTime: document.getElementById('return-time').value || ""
+            };
+
+            appData[dateStr] = record;
+            saveToLocalStorage();
+            renderDashboard();
+            showToast("공부 기록이 정상적으로 저장되었습니다!");
+        }
+
+        // Remove study record
+        function deleteRecord(dateStr) {
+            if (confirm(`${dateStr}의 공부 기록을 정말 삭제하시겠습니까?`)) {
+                delete appData[dateStr];
+                saveToLocalStorage();
+                renderDashboard();
+                
+                // If currently editing date, reload views
+                const activeDate = document.getElementById('study-date').value;
+                if (activeDate === dateStr) {
+                    loadDayRecord(dateStr);
+                }
+                showToast("선택하신 기록이 삭제되었습니다.");
+            }
+        }
+
+        // Notification pop up trigger
+        function showToast(msg) {
+            const toast = document.getElementById('notification-toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.className = "fixed bottom-5 right-5 transform translate-y-0 opacity-100 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-3 z-50";
+            
+            setTimeout(() => {
+                toast.className = "fixed bottom-5 right-5 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl flex items-center space-x-3 z-50 pointer-events-none";
+            }, 3000);
+        }
+
+        // Build charts and update indicators
+        function renderDashboard() {
+            const sortedDates = Object.keys(appData).sort();
+            
+            // --- 1. Compute Header Statistics ---
+            const todayStr = getTodayString();
+            const todayRecord = appData[todayStr];
+            
+            // Today Total Time
+            let todayTotalMins = 0;
+            if (todayRecord) {
+                todayTotalMins = Object.values(todayRecord.subjects).reduce((a, b) => a + b, 0);
+            }
+            const todayHours = Math.floor(todayTotalMins / 60);
+            const todayMins = todayTotalMins % 60;
+            document.getElementById('stat-today-total').textContent = `${todayHours}시간 ${todayMins}분`;
+            
+            // Today Return Time
+            document.getElementById('stat-return-time').textContent = (todayRecord && todayRecord.returnTime) ? todayRecord.returnTime : "미입력";
+
+            // Weekly Total Time (Last 7 days calculation)
+            let weeklyTotalMins = 0;
+            const todayObj = new Date();
+            const past7Days = [];
+            for (let i = 0; i < 7; i++) {
+                const temp = new Date();
+                temp.setDate(todayObj.getDate() - i);
+                past7Days.push(temp.toISOString().split('T')[0]);
+            }
+
+            past7Days.forEach(dateStr => {
+                if (appData[dateStr]) {
+                    weeklyTotalMins += Object.values(appData[dateStr].subjects).reduce((a, b) => a + b, 0);
+                }
+            });
+            const weeklyHours = Math.floor(weeklyTotalMins / 60);
+            const weeklyMins = weeklyTotalMins % 60;
+            document.getElementById('stat-weekly-total').textContent = `${weeklyHours}시간 ${weeklyMins}분`;
+
+            // Max Focused Subject overall or past 7 days
+            let totalsBySubject = { korean: 0, math: 0, science: 0, english: 0, reading: 0 };
+            Object.values(appData).forEach(record => {
+                Object.keys(totalsBySubject).forEach(sub => {
+                    totalsBySubject[sub] += (record.subjects[sub] || 0);
+                });
+            });
+
+            let topSubjectName = "-";
+            let topSubjectVal = 0;
+            Object.keys(totalsBySubject).forEach(sub => {
+                if (totalsBySubject[sub] > topSubjectVal) {
+                    topSubjectVal = totalsBySubject[sub];
+                    topSubjectName = subjects[sub].name;
+                }
+            });
+            document.getElementById('stat-top-subject').textContent = topSubjectName !== "-" ? `${topSubjectName} (${Math.round(topSubjectVal / 60)}시간)` : "-";
+
+
+            // --- 2. Chart Rendering ---
+            renderWeeklyBarChart(past7Days);
+            renderCumulativeLineChart(sortedDates);
+
+            // --- 3. Build History Records Table ---
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+            
+            if (sortedDates.length === 0) {
+                document.getElementById('no-data-msg').classList.remove('hidden');
+            } else {
+                document.getElementById('no-data-msg').classList.add('hidden');
+                
+                // Show latest records first
+                const reversedDates = [...sortedDates].reverse();
+                reversedDates.forEach(dateStr => {
+                    const rec = appData[dateStr];
+                    const totalMins = Object.values(rec.subjects).reduce((a, b) => a + b, 0);
+                    const formattedTotal = `${Math.floor(totalMins / 60)}시간 ${totalMins % 60}분`;
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 transition duration-150";
+                    tr.innerHTML = `
+                        <td class="py-4 px-4 font-semibold text-slate-700">${rec.date}</td>
+                        <td class="py-4 px-4 text-slate-500">${rec.day}요일</td>
+                        <td class="py-4 px-4 font-bold text-slate-800">${formattedTotal}</td>
+                        <td class="py-4 px-4 text-xs text-slate-600 space-y-1">
+                            <span class="inline-block bg-rose-50 text-rose-700 px-1.5 py-0.5 rounded mr-1">국:${rec.subjects.korean}</span>
+                            <span class="inline-block bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded mr-1">수:${rec.subjects.math}</span>
+                            <span class="inline-block bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded mr-1">과:${rec.subjects.science}</span>
+                            <span class="inline-block bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded mr-1">영:${rec.subjects.english}</span>
+                            <span class="inline-block bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">독:${rec.subjects.reading}</span>
+                        </td>
+                        <td class="py-4 px-4 font-medium text-slate-600">${rec.returnTime || '-'}</td>
+                        <td class="py-4 px-4 text-center">
+                            <button onclick="deleteRecord('${rec.date}')" class="text-rose-500 hover:text-rose-700 p-1 bg-rose-50 hover:bg-rose-100 rounded-lg transition duration-150 inline-flex items-center">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        // Render Bar Chart: Summed weekly study per subject (Last 7 Days)
+        function renderWeeklyBarChart(daysList) {
+            // Calculate sum per subject in the last 7 days
+            const chartData = { korean: 0, math: 0, science: 0, english: 0, reading: 0 };
+            
+            daysList.forEach(dateStr => {
+                if (appData[dateStr]) {
+                    Object.keys(chartData).forEach(sub => {
+                        chartData[sub] += (appData[dateStr].subjects[sub] || 0);
+                    });
+                }
+            });
+
+            // Convert to Hours for cleaner graphing
+            const values = Object.keys(chartData).map(sub => (chartData[sub] / 60).toFixed(1));
+            const labels = Object.keys(chartData).map(sub => subjects[sub].name);
+            const colors = Object.keys(chartData).map(sub => subjects[sub].color);
+
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('weeklyBarChart').getContext('2d');
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '주간 누적 시간 (시간)',
+                        data: values,
+                        backgroundColor: colors,
+                        borderRadius: 12,
+                        borderSkipped: false,
+                        barThickness: 32
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `공부 시간: ${context.raw}시간`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Pretendard' } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Pretendard', weight: 'bold' } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Render Line Chart: Continuous daily overall cumulative total trend line
+        function renderCumulativeLineChart(sortedDates) {
+            if (sortedDates.length === 0) {
+                if (lineChartInstance) lineChartInstance.destroy();
+                return;
+            }
+
+            // Group series datasets for each subject
+            const datasets = {
+                korean: { label: '국어', data: [], borderColor: subjects.korean.color, backgroundColor: 'transparent', tension: 0.3, borderWidth: 3 },
+                math: { label: '수학', data: [], borderColor: subjects.math.color, backgroundColor: 'transparent', tension: 0.3, borderWidth: 3 },
+                science: { label: '과학', data: [], borderColor: subjects.science.color, backgroundColor: 'transparent', tension: 0.3, borderWidth: 3 },
+                english: { label: '영어', data: [], borderColor: subjects.english.color, backgroundColor: 'transparent', tension: 0.3, borderWidth: 3 },
+                reading: { label: '독서', data: [], borderColor: subjects.reading.color, backgroundColor: 'transparent', tension: 0.3, borderWidth: 3 }
+            };
+
+            // Calculate running cumulative sum over sorted chronological dates
+            let cumulativeTracker = { korean: 0, math: 0, science: 0, english: 0, reading: 0 };
+            const labels = [];
+
+            sortedDates.forEach(dateStr => {
+                const record = appData[dateStr];
+                labels.push(dateStr.substring(5)); // Show MM-DD for clean layout
+                
+                Object.keys(cumulativeTracker).forEach(sub => {
+                    cumulativeTracker[sub] += (record.subjects[sub] || 0);
+                    // Store cumulative hours
+                    datasets[sub].data.push((cumulativeTracker[sub] / 60).toFixed(1));
+                });
+            });
+
+            if (lineChartInstance) {
+                lineChartInstance.destroy();
+            }
+
+            const ctx = document.getElementById('cumulativeLineChart').getContext('2d');
+            lineChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: Object.values(datasets)
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { font: { family: 'Pretendard', weight: 'bold' } }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: 누적 ${context.raw}시간`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Pretendard' } }
+                        },
+                        x: {
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Pretendard' } }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
